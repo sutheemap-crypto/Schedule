@@ -1,0 +1,354 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>จัดตารางเรียน</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: input column left, generated timetable right; stacks on phone */
+:root{--bg:#f5f7f6;--panel:#fff;--fg:#17211e;--mute:#5d6b66;--line:#d8e0dd;--accent:#9a3b1f;--bad:#b3261e;--tint:30%;--font:'IBM Plex Sans Thai',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--panel:#1a2220;--fg:#e7eeeb;--mute:#98a8a2;--line:#2d3935;--accent:#f0987a;--bad:#ff8a80;--tint:38%;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121816;--panel:#1a2220;--fg:#e7eeeb;--mute:#98a8a2;--line:#2d3935;--accent:#f0987a;--bad:#ff8a80;--tint:38%;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--font);padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:22px;margin:0 0 2px}h2{font-size:15px;margin:0 0 10px}
+p{margin:0}.mute{color:var(--mute);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px;min-width:0}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+input,textarea,select{display:block;width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>label{flex:1 1 90px}
+button{font:inherit;cursor:pointer;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 12px}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.course{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 0}
+.course>div{min-width:0}.course button{padding:2px 8px;align-self:start}
+.err{color:var(--bad);font-size:13px;margin:6px 0}
+.blk.ta{border:4px double var(--fg)}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mute)}
+.scroll{overflow-x:auto;margin:10px 0}
+.tt{min-width:640px}
+.hours,.day{display:grid;grid-template-columns:44px 1fr}
+.axis,.track{position:relative}.axis{height:18px;font-size:11px;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.day{border-top:1px solid var(--line);height:84px}.day>b{align-self:center;font-weight:600}
+.blk{position:absolute;top:3px;bottom:3px;border-radius:4px;padding:2px 5px;overflow:hidden;font-size:11px;line-height:1.35;background:color-mix(in srgb,hsl(var(--h) 70% 50%) var(--tint),var(--panel))}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}
+.sec{border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px}
+.slot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:4px;margin-top:6px}
+.slot select{padding:6px 2px}.slot input{grid-column:1/-1;grid-row:2}
+.head{display:flex;gap:8px;align-items:center}.head input{width:80px}.head button{margin-left:auto}
+.small{padding:3px 8px;font-size:13px}.gap{margin-bottom:10px}
+dialog{background:var(--panel);color:var(--fg);border:2px solid var(--bad);border-radius:10px;max-width:min(420px,calc(100% - 32px));padding:18px}
+dialog::backdrop{background:rgb(0 0 0/.5)}dialog h2{color:var(--bad)}dialog p{margin-bottom:14px;white-space:pre-line}
+h3{font-size:14px;margin:14px 0 4px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<h1>จัดตารางเรียน</h1>
+<p class="mute">เก็บวิชาตัวเลือกไว้หลายวิชา กำหนดจำนวนที่จะลง แล้วเลือกแผนที่ชอบ</p>
+<main>
+<div>
+<section>
+<h2 id="formTitle">เพิ่มวิชา</h2>
+<form id="form">
+<div class="row"><label>รหัสวิชา<input id="code" required></label><label>ชื่อวิชา<input id="name"></label></div>
+<div class="row"><label>ประเภท<select id="kind"></select></label><label>หน่วยกิต<select id="credit"></select></label></div>
+<div id="secs"></div>
+<button type="button" id="addSec" class="small gap">+ เพิ่มเซคชั่น</button>
+<div id="examBox">
+<div class="row"><label>สอบกลางภาค<input id="mDate" type="date"></label><label>เริ่ม<select id="mFrom"></select></label><label>ถึง<select id="mTo"></select></label></div>
+<div class="row"><label>สอบปลายภาค<input id="fDate" type="date"></label><label>เริ่ม<select id="fFrom"></select></label><label>ถึง<select id="fTo"></select></label></div>
+</div>
+<p class="err" id="err" role="alert"></p>
+<div class="row"><button class="main">บันทึกวิชา</button><button type="button" id="cancel">ล้างฟอร์ม</button></div>
+</form>
+</section>
+<section><h2>วิชาที่บันทึกไว้</h2><div id="list"></div></section>
+<section>
+<h2>สำรองข้อมูล</h2>
+<textarea id="io" rows="3" aria-label="ข้อมูล JSON"></textarea>
+<div class="row" style="margin-top:8px"><button id="exp">ส่งออก</button><button id="imp">นำเข้า</button><button id="clear">ล้างทั้งหมด</button></div>
+<p class="mute" id="ioMsg"></p>
+</section>
+</div>
+<div style="min-width:0">
+<section>
+<h2>เทอมนี้จะลงกี่ตัว</h2>
+<div class="row"><label>เลือกสังคม (ตัว)<input id="q_soc" type="number" min="0" max="20" step="1" inputmode="numeric"></label><label>เลือกสาขา (ตัว)<input id="q_major" type="number" min="0" max="20" step="1" inputmode="numeric"></label><label>TA (ตัว)<input id="q_ta" type="number" min="0" max="20" step="1" inputmode="numeric"></label></div>
+<div class="row"><label>ไม่เรียนก่อน<select id="early"><option value="0">ไม่จำกัด</option><option value="540">09:00</option><option value="600">10:00</option><option value="780">13:00</option></select></label><label>วันที่อยากว่าง<select id="off"></select></label></div>
+</section>
+<section>
+<h2>แผนตาราง</h2>
+<label>ชุดวิชา<select id="combo"></select></label>
+<div class="row" style="align-items:center"><button id="prev">ก่อนหน้า</button><button id="next">ถัดไป</button><span id="status" aria-live="polite"></span></div>
+<p class="err" id="short"></p>
+<div class="scroll" id="grid"></div>
+<div class="scroll" id="detail"></div>
+<div class="scroll" id="blocked"></div>
+</section>
+</div>
+</main>
+<dialog id="pop"><h2>ตารางชน</h2><p id="popText"></p><form method="dialog"><button class="main">รับทราบ</button></form></dialog>
+<script>
+const DAYS=['จ','อ','พ','พฤ','ศ','ส','อา'];
+const KIND={req:'บังคับ',soc:'เลือกสังคม',major:'เลือกสาขา',ta:'TA'};
+const $=id=>document.getElementById(id);
+const mins=t=>{const [h,m]=String(t).split(/[:.]/).map(Number);return h*60+m};
+const hm=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clash=(a,b)=>a.day===b.day&&a.from<b.to&&b.from<a.to;
+const examSlot=e=>({day:e.date,from:mins(e.from),to:mins(e.to)});
+const exams=c=>c.kind==='ta'?[]:[c.mid,c.fin].filter(Boolean).map(examSlot);
+const examHit=(a,b)=>exams(a).some(x=>exams(b).some(y=>clash(x,y)));
+const isElec=k=>k==='soc'||k==='major';
+
+// one entry per course in each plan, null = not in this plan
+function generate(courses,quota={},early=0,off=-1){
+  let found=new Map(),best=[-1,-1],steps=0;
+  const pick=[],used={soc:0,major:0,ta:0};
+  (function go(i,busy){
+    if(++steps>400000) return;
+    if(i===courses.length){
+      const e=used.soc+used.major,t=used.ta;
+      if(e>best[0]||(e===best[0]&&t>best[1])){best=[e,t];found=new Map()}
+      if(e!==best[0]||t!==best[1]||!pick.some(Boolean)) return;
+      const key=pick.map(s=>s?1:0).join('');
+      if(!found.has(key)) found.set(key,[]);
+      if(found.get(key).length<100) found.get(key).push([...pick]);
+      return;
+    }
+    const c=courses[i],opt=c.kind!=='req';
+    if((!opt||used[c.kind]<(quota[c.kind]??1))&&!pick.some((s,j)=>s&&examHit(c,courses[j])))
+      for(const sec of c.sections){
+        if(sec.slots.some(s=>s.from<early||s.day===off||busy.some(u=>clash(u,s)))) continue;
+        pick.push(sec);if(opt) used[c.kind]++;
+        go(i+1,busy.concat(sec.slots));
+        pick.pop();if(opt) used[c.kind]--;
+      }
+    if(opt){pick.push(null);go(i+1,busy);pick.pop()}
+  })(0,[]);
+  const score=p=>{
+    const by={};p.forEach(s=>s&&s.slots.forEach(t=>(by[t.day]??=[]).push(t)));
+    const days=Object.values(by);
+    return days.length*10000+days.reduce((n,d)=>n+Math.max(...d.map(t=>t.to))-Math.min(...d.map(t=>t.from))-d.reduce((a,t)=>a+t.to-t.from,0),0);
+  };
+  return [...found.values()].flat().sort((a,b)=>score(a)-score(b));
+}
+
+// split into courses that can be taken together with the required ones, and those that cannot
+function analyse(courses){
+  const req=[],ok=[],blocked=[];
+  const fits=list=>!list.length||generate(list.map(c=>({...c,kind:'req'}))).length>0;
+  const why=c=>{
+    const exam=c.kind==='ta'?[]:req.filter(r=>examHit(c,r));
+    if(exam.length) return {type:'เวลาสอบชน',with:exam.map(r=>r.code)};
+    const hit=req.filter(r=>c.sections.some(s=>r.sections.some(o=>s.slots.some(a=>o.slots.some(b=>clash(a,b))))));
+    return {type:'เวลาเรียนชน',with:hit.map(r=>r.code)};
+  };
+  // required first, in the order they were saved
+  for(const c of [...courses].sort((a,b)=>(a.kind!=='req')-(b.kind!=='req'))){
+    // TA duty has no exam of its own
+    const probe=c.kind==='ta'?{...c,mid:null,fin:null}:c;
+    if(!fits([...req,probe])) blocked.push({c,...why(c)});
+    else{ok.push(c);if(c.kind==='req') req.push(c)}
+  }
+  return {ok:courses.filter(c=>ok.includes(c)),blocked};
+}
+const blockText=b=>`${b.c.code}: ${b.type}${b.with.length?'กับ '+b.with.join(', '):''}`;
+
+const TIMES=Array.from({length:29},(_,i)=>hm(420+i*30));
+const opts=(list,sel)=>list.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(t)}</option>`).join('');
+const timeOpts=(sel,blank)=>opts([...(blank?[['','-']]:[]),...[...new Set([...TIMES,...(sel?[sel]:[])])].sort().map(t=>[t,t])],sel);
+
+const blankSlot=()=>({day:0,from:540,to:660,type:'lec'});
+let draft;
+function drawSecs(){
+  $('secs').innerHTML=draft.map((s,i)=>`<div class="sec" data-s="${i}"><div class="head"><span>เซค</span><input data-f="id" value="${esc(s.id)}" aria-label="เลขเซค">${draft.length>1?'<button type="button" class="small" data-act="delSec">ลบเซค</button>':''}</div>
+${s.slots.map((t,j)=>`<div class="slot" data-t="${j}"><select data-f="day" aria-label="วัน">${opts(DAYS.map((d,k)=>[k,d]),t.day)}</select><select data-f="from" aria-label="เริ่ม">${timeOpts(hm(t.from))}</select><select data-f="to" aria-label="ถึง">${timeOpts(hm(t.to))}</select><select data-f="type" aria-label="lec หรือ lab">${opts([['lec','lec'],['lab','lab'],['','-']],t.type)}</select><button type="button" class="small" data-act="delSlot" aria-label="ลบคาบ"${s.slots.length<2?' disabled':''}>✕</button><input data-f="room" value="${esc(t.room||'')}" placeholder="ห้องเรียน (ไม่ใส่ก็ได้)" aria-label="ห้องเรียน"></div>`).join('')}
+<button type="button" class="small" data-act="addSlot" style="margin-top:6px">+ เพิ่มคาบ</button></div>`).join('');
+}
+$('secs').oninput=e=>{
+  const f=e.target.dataset.f,s=draft[e.target.closest('.sec').dataset.s];
+  if(f==='id'){s.id=e.target.value;return}
+  const t=s.slots[e.target.closest('.slot').dataset.t],v=e.target.value;
+  t[f]=f==='type'||f==='room'?v:f==='day'?+v:mins(v);
+};
+$('secs').onclick=e=>{
+  const act=e.target.dataset.act;if(!act) return;
+  const i=+e.target.closest('.sec').dataset.s,s=draft[i];
+  if(act==='delSec') draft.splice(i,1);
+  if(act==='addSlot') s.slots.push({...s.slots.at(-1),day:(s.slots.at(-1).day+1)%7});
+  if(act==='delSlot') s.slots.splice(+e.target.closest('.slot').dataset.t,1);
+  drawSecs();
+};
+$('addSec').onclick=()=>{draft.push({id:String(draft.length+1),slots:[blankSlot()]});drawSecs()};
+
+function checkSections(secs){
+  const ids=new Set();
+  for(const s of secs){
+    if(!String(s.id).trim()) throw Error('ใส่เลขเซคให้ครบ');
+    if(ids.has(String(s.id))) throw Error('เลขเซคซ้ำ: '+s.id);
+    ids.add(String(s.id));
+    s.slots.forEach((t,i)=>{
+      if(!(t.from<t.to)) throw Error('เซค '+s.id+': เวลาเลิกต้องหลังเวลาเริ่ม');
+      if(s.slots.some((o,j)=>j<i&&clash(o,t))) throw Error('เซค '+s.id+': คาบในเซคเดียวกันซ้อนกัน');
+    });
+  }
+}
+// reads data saved by the earlier text-based version too
+function upgrade(c){
+  let sections=c.sections;
+  if(!sections) sections=String(c.sec).split('\n').filter(l=>l.trim()).map(line=>{
+    const [id,...rest]=line.split(':');
+    return {id:id.trim(),slots:rest.join(':').split(',').map(p=>{
+      const m=p.trim().match(/^(จ|อา|อ|พฤ|พ|ศ|ส)\.?\s*(\d{1,2}[:.]\d{2})\s*-\s*(\d{1,2}[:.]\d{2})\s*(lec|lab)?/i);
+      return {day:DAYS.indexOf(m[1]),from:mins(m[2]),to:mins(m[3]),type:(m[4]||'').toLowerCase()};
+    })};
+  });
+  const kind=c.kind==='elec'?'major':KIND[c.kind]?c.kind:'req';
+  return {code:String(c.code),name:String(c.name||''),credit:Number(c.credit)||0,kind,mid:c.mid||null,fin:c.fin||null,sections};
+}
+
+const one=(id,slots)=>({id,slots:slots.map(([day,from,to,type])=>({day,from:mins(from),to:mins(to),type}))});
+const SAMPLE=[
+ {code:'ตัวอย่าง-A',name:'โครงสร้างข้อมูล',credit:3,kind:'req',sections:[one('1',[[0,'09:00','11:00','lec'],[2,'09:00','11:00','lab']]),one('2',[[1,'13:00','15:00','lec'],[3,'13:00','15:00','lab']])]},
+ {code:'ตัวอย่าง-S1',name:'สังคม 1',credit:3,kind:'soc',sections:[one('1',[[4,'09:00','12:00','lec']])]},
+ {code:'ตัวอย่าง-S2',name:'สังคม 2',credit:3,kind:'soc',sections:[one('1',[[1,'09:00','12:00','lec']])]},
+ {code:'ตัวอย่าง-M1',name:'สาขา 1',credit:3,kind:'major',sections:[one('1',[[3,'09:00','12:00','lec']])]}
+];
+const KEY='kku-planner-v1',QKEY='kku-planner-quota';
+const VKEY='kku-planner-view';
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(VKEY))||{}}catch(e){}
+let courses,quota={soc:1,major:1,ta:1},plans=[],view=[],at=0,editing=-1,state={ok:[],blocked:[]};
+try{const s=localStorage.getItem(KEY);courses=(s?JSON.parse(s):SAMPLE).map(upgrade)}catch(e){courses=SAMPLE.map(upgrade)}
+try{Object.assign(quota,JSON.parse(localStorage.getItem(QKEY)))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(courses));localStorage.setItem(QKEY,JSON.stringify(quota))}catch(e){}}
+
+function renderList(){
+  const ex=e=>e?e.date+' '+e.from+'-'+e.to:'ไม่ระบุ';
+  $('list').innerHTML=Object.keys(KIND).map(k=>{
+    const rows=courses.map((c,i)=>c.kind!==k?'':`<div class="course"><div><b>${esc(c.code)}</b> ${esc(c.name)}<div class="mute">${c.sections.length} เซค${k==='ta'?'':` · ${c.credit} หน่วยกิต<br>กลางภาค ${esc(ex(c.mid))}<br>ปลายภาค ${esc(ex(c.fin))}`}</div></div><div class="row"><button data-edit="${i}">แก้ไข</button><button data-del="${i}">ลบ</button></div></div>`).join('');
+    return rows&&`<h3>${KIND[k]}</h3>${rows}`;
+  }).join('')||'<p class="mute">ยังไม่มีวิชา เพิ่มจากฟอร์มด้านบน</p>';
+}
+function renderQuota(){
+  for(const k of ['soc','major','ta']) $('q_'+k).value=quota[k];
+}
+const names=p=>state.ok.filter((c,i)=>p[i]&&c.kind!=='req').map(c=>c.code).join(' + ')||'เฉพาะวิชาบังคับ';
+const key=p=>p.map(s=>s?1:0).join('');
+const sig=p=>JSON.stringify(state.ok.map((c,i)=>p[i]?[c.kind,c.code,String(p[i].id)]:0).filter(Boolean).sort());
+function remember(){
+  saved={early:$('early').value,off:$('off').value,plan:view[at]?sig(view[at]):saved.plan};
+  try{localStorage.setItem(VKEY,JSON.stringify(saved))}catch(e){}
+}
+function renderResult(){
+  renderQuota();
+  state=analyse(courses);
+  plans=state.ok.length?generate(state.ok,quota,+$('early').value,+$('off').value):[];
+  const combos=new Map(plans.map(p=>[key(p),names(p)]));
+  $('combo').innerHTML=opts([['',`ทุกชุด (${combos.size})`],...combos],'');
+  view=plans;at=Math.max(0,plans.findIndex(p=>sig(p)===saved.plan));
+  const short=plans.length?['soc','major','ta'].flatMap(k=>{
+    const got=state.ok.filter((c,i)=>c.kind===k&&plans[0][i]).length;
+    const have=courses.filter(c=>c.kind===k).length;
+    return have&&got<quota[k]?[`${KIND[k]} ${got}/${quota[k]}`]:[];
+  }):[];
+  // totals can be split differently between plans, so describe the first one only
+  $('short').textContent=short.length?'แผนแรกได้ไม่ครบจำนวน: '+short.join(', '):'';
+  $('blocked').innerHTML=state.blocked.length?'<h3 class="err">วิชาที่ลงไม่ได้</h3><table><tr><th>วิชา</th><th>ประเภท</th><th>สาเหตุ</th></tr>'+state.blocked.map(b=>`<tr><td>${esc(b.c.code)} ${esc(b.c.name)}</td><td>${KIND[b.c.kind]}</td><td>${b.type}${b.with.length?'กับ '+esc(b.with.join(', ')):''}</td></tr>`).join('')+'</table>':'';
+  show();
+}
+function show(){
+  const p=view[at];
+  remember();
+  $('prev').disabled=at<=0;$('next').disabled=at>=view.length-1;
+  if(!p){
+    $('grid').innerHTML=$('detail').innerHTML='';
+    $('status').textContent=!courses.length?'เพิ่มวิชาเพื่อสร้างตาราง':'ไม่มีแผนที่ตรงเงื่อนไข ลองเปลี่ยนจำนวนหรือตัวกรอง';
+    return;
+  }
+  const list=state.ok;
+  $('status').textContent=`แบบที่ ${at+1} จาก ${view.length} · ${list.reduce((a,c,i)=>a+(p[i]&&c.kind!=='ta'?c.credit:0),0)} หน่วยกิต`;
+  const all=p.flatMap(s=>s?s.slots:[]);
+  const lo=Math.floor(Math.min(480,...all.map(t=>t.from))/60)*60,hi=Math.ceil(Math.max(1020,...all.map(t=>t.to))/60)*60;
+  const pc=m=>(m-lo)/(hi-lo)*100;
+  let h='<div class="tt"><div class="hours"><i></i><div class="axis">';
+  for(let m=lo+60;m<hi;m+=60) h+=`<span style="left:${pc(m)}%">${hm(m)}</span>`;
+  h+='</div></div>';
+  DAYS.forEach((d,di)=>{
+    if(di>4&&!all.some(t=>t.day===di)) return;
+    h+=`<div class="day"><b>${d}</b><div class="track">`;
+    p.forEach((s,i)=>s&&s.slots.filter(t=>t.day===di).forEach(t=>{
+      const c=list[i];
+      h+=`<div class="blk ${c.kind==='ta'?'ta':''}" style="--h:${courses.indexOf(c)*67%360};left:${pc(t.from)}%;width:${pc(t.to)-pc(t.from)}%" title="${esc(c.name)}"><b>${esc(c.code)}</b><br>${c.kind==='ta'?'TA ':''}เซค ${esc(s.id)} ${t.type}<br>${hm(t.from)}-${hm(t.to)}${t.room?'<br>'+esc(t.room):''}</div>`;
+    }));
+    h+='</div></div>';
+  });
+  $('grid').innerHTML=h+'</div>';
+  $('detail').innerHTML='<table><tr><th>วิชา</th><th>ประเภท</th><th>เซค</th><th>เวลา</th></tr>'+list.map((c,i)=>{const s=p[i];return `<tr><td>${esc(c.code)} ${esc(c.name)}</td><td>${KIND[c.kind]}</td><td>${s?esc(s.id):'-'}</td><td>${s?s.slots.map(t=>DAYS[t.day]+' '+hm(t.from)+'-'+hm(t.to)+' '+t.type+(t.room?' ห้อง '+esc(t.room):'')).join('<br>'):'<span class="mute">ไม่ได้อยู่ในแผนนี้</span>'}</td></tr>`}).join('')+'</table>';
+}
+function refresh(){save();renderList();renderResult()}
+function readExam(p,label){
+  const date=$(p+'Date').value,from=$(p+'From').value,to=$(p+'To').value;
+  if(!date&&!from&&!to) return null;
+  if(!date||!from||!to||from>=to) throw Error('เลือกวันและเวลาสอบ'+label+'ให้ครบและถูกต้อง');
+  return {date,from,to};
+}
+function fillForm(c){
+  $('code').value=c?c.code:'';$('name').value=c?c.name:'';
+  $('kind').innerHTML=opts(Object.entries(KIND),c?c.kind:'req');
+  const cr=c?c.credit:3;
+  $('credit').innerHTML=opts([...new Set([0,1,2,3,4,5,6,cr])].sort((a,b)=>a-b).map(n=>[n,n]),cr);
+  for(const [p,k] of [['m','mid'],['f','fin']]){
+    const x=c&&c[k];
+    $(p+'Date').value=x?x.date:'';$(p+'From').innerHTML=timeOpts(x?x.from:'',true);$(p+'To').innerHTML=timeOpts(x?x.to:'',true);
+  }
+  draft=c?structuredClone(c.sections):[{id:'1',slots:[blankSlot()]}];
+  $('examBox').hidden=$('kind').value==='ta';
+  $('formTitle').textContent=c?'แก้ไข '+c.code:'เพิ่มวิชา';$('err').textContent='';
+  drawSecs();
+}
+function resetForm(){editing=-1;fillForm()}
+function popup(text){$('popText').textContent=text;$('pop').showModal()}
+$('kind').onchange=()=>{$('examBox').hidden=$('kind').value==='ta'};
+$('cancel').onclick=resetForm;
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  try{
+    const kind=$('kind').value,ta=kind==='ta';
+    const c={code:$('code').value.trim(),name:$('name').value.trim(),credit:+$('credit').value,kind,mid:ta?null:readExam('m','กลางภาค'),fin:ta?null:readExam('f','ปลายภาค'),sections:structuredClone(draft)};
+    if(!c.code) throw Error('ใส่รหัสวิชา');
+    if(courses.some((o,i)=>i!==editing&&o.code===c.code&&o.kind===c.kind)) throw Error('มีวิชานี้ในประเภทเดียวกันแล้ว กดแก้ไขที่รายการเดิม');
+    checkSections(c.sections);
+    const before=new Set(state.blocked.map(b=>b.c));
+    if(editing<0) courses.push(c); else courses[editing]=c;
+    resetForm();refresh();
+    const fresh=state.blocked.filter(b=>b.c===c||!before.has(b.c));
+    if(fresh.length) popup('ลงไม่ได้\n'+fresh.map(blockText).join('\n'));
+  }catch(x){$('err').textContent=x.message}
+};
+$('list').onclick=e=>{
+  const {edit,del}=e.target.dataset;
+  if(del!==undefined){courses.splice(+del,1);resetForm();refresh()}
+  if(edit!==undefined){editing=+edit;fillForm(courses[editing]);$('form').scrollIntoView()}
+};
+$('off').innerHTML=opts([[-1,'ไม่จำกัด'],...DAYS.map((d,i)=>[i,d])],-1);
+if(saved.early) $('early').value=saved.early;
+if(saved.off) $('off').value=saved.off;
+$('early').onchange=$('off').onchange=renderResult;
+for(const k of ['soc','major','ta']) $('q_'+k).onchange=e=>{quota[k]=Math.min(20,Math.max(0,Math.floor(+e.target.value)||0));save();renderResult()};
+$('combo').onchange=()=>{const v=$('combo').value;view=v?plans.filter(p=>key(p)===v):plans;at=0;show()};
+$('prev').onclick=()=>{at--;show()};$('next').onclick=()=>{at++;show()};
+$('exp').onclick=()=>{$('io').value=JSON.stringify({courses,quota});$('io').select();$('ioMsg').textContent='คัดลอกข้อความในช่องไปเก็บไว้'};
+$('imp').onclick=()=>{try{
+  const d=JSON.parse($('io').value),list=(Array.isArray(d)?d:d.courses).map(upgrade);
+  list.forEach(c=>checkSections(c.sections));
+  courses=list;if(d.quota) for(const k in quota) quota[k]=Number(d.quota[k])||0;
+  resetForm();refresh();$('ioMsg').textContent='นำเข้าแล้ว';
+}catch(x){$('ioMsg').textContent='นำเข้าไม่ได้ ตรวจว่าวางข้อความที่ส่งออกมาครบ'}};
+let armed=false;
+$('clear').onclick=()=>{if(!armed){armed=true;$('clear').textContent='กดอีกครั้งเพื่อล้าง';return}armed=false;$('clear').textContent='ล้างทั้งหมด';courses=[];resetForm();refresh()};
+resetForm();renderList();renderResult();
+</script>
+
+</body></html>
